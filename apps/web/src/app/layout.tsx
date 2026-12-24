@@ -2,9 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Stranger Chat — Talk to one random stranger",
+  title: "IUSstrangers — University of Scholars",
   description:
-    "Anonymous 1-on-1 random text chat. No login, no profiles, temporary chats deleted when you leave.",
+    "Anonymous one-on-one chats for the University of Scholars community. No login or profile required.",
   manifest: "/manifest.json",
   icons: {
     icon: "/iusstraner.svg",

@@ -1,7 +1,7 @@
 {
-  "name": "Stranger Chat",
-  "short_name": "StrangerChat",
-  "description": "Anonymous 1-on-1 random text chat. No login required.",
+  "name": "IUSstrangers — University of Scholars",
+  "short_name": "IUSstrangers",
+  "description": "Anonymous chats for the University of Scholars community. No login required.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFAF8",

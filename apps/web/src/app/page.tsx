@@ -110,7 +110,7 @@ export default function HomePage() {
               className="h-8 w-8 rounded-lg object-cover"
             />
             <span className="text-sm font-semibold tracking-tight">
-              Stranger Chat
+              IUSstrangers
             </span>
           </div>
 
@@ -158,24 +158,27 @@ export default function HomePage() {
       {view === "landing" && (
         <section className="flex flex-1 flex-col items-center justify-center px-5 py-8">
           <div className="w-full max-w-sm text-center">
+            <span className="mb-3 inline-flex rounded-full border border-brand-border bg-white px-3 py-1 text-[11px] font-semibold tracking-wide text-brand-primary">
+              UNIVERSITY OF SCHOLARS
+            </span>
             <h1 className="text-3xl font-bold tracking-tight">
-              Talk to one random stranger.
+              Your campus, one chat at a time.
             </h1>
             <p className="mt-2.5 text-sm leading-relaxed text-brand-text/75">
-              No login, no profile, text only. Chats disappear the moment you
-              leave.
+              A casual, anonymous place for the University of Scholars
+              community to meet and chat. No login or profile needed.
             </p>
 
             <div className="mt-6 rounded-2xl border border-brand-border bg-white p-4 text-left text-xs text-brand-text/75">
               <div className="mb-2 flex items-center gap-1.5 font-semibold text-brand-text">
                 <ShieldCheck className="h-4 w-4 text-brand-primary" />
-                Quick rules
+                Keep it kind
               </div>
               <ul className="space-y-1">
                 <li>• You must be 18 or older.</li>
-                <li>• Be respectful — no harassment, hate, or spam.</li>
+                <li>• Be kind — no harassment, hate, or spam.</li>
                 <li>• Keep phone numbers, links, and socials private.</li>
-                <li>• Humans only — no bots.</li>
+                <li>• Keep it human — no bots.</li>
               </ul>
 
               <label className="mt-3.5 flex cursor-pointer items-center gap-2 text-xs font-medium text-brand-text">
@@ -185,7 +188,7 @@ export default function HomePage() {
                   onChange={(e) => setAgreed(e.target.checked)}
                   className="h-4 w-4 accent-brand-primary"
                 />
-                I am 18+ and agree to these rules
+                I am 18+ and agree to the guidelines
               </label>
             </div>
 
@@ -211,7 +214,7 @@ export default function HomePage() {
                 ? "Connecting..."
                 : TURNSTILE_SITE_KEY && !turnstileToken
                 ? "Verify to continue"
-                : "Start chatting"}
+                : "Meet someone"}
               {connected && <ArrowRight className="h-4 w-4" />}
             </button>
           </div>
@@ -223,7 +226,7 @@ export default function HomePage() {
         <section className="flex flex-1 flex-col items-center justify-center px-5 text-center">
           <Loader2 className="h-8 w-8 animate-spin text-brand-primary" />
           <h2 className="mt-4 text-lg font-semibold">
-            Looking for someone to chat with...
+            Finding your next chat...
           </h2>
           <p className="mt-1.5 max-w-xs text-xs text-brand-text/65">
             Icebreaker idea: &ldquo;{ICEBREAKERS[icebreakerIdx]}&rdquo;
@@ -244,7 +247,7 @@ export default function HomePage() {
           <div className="flex-1 overflow-y-auto px-4 py-4">
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-2.5">
               <div className="mb-2 text-center text-xs text-brand-text/65">
-                You&apos;re connected with a random stranger. Say hi!
+                You&apos;re chatting anonymously. Say hello!
               </div>
 
               {messages.map((msg) => {
@@ -283,7 +286,7 @@ export default function HomePage() {
 
               {isPartnerTyping && view === "chatting" && (
                 <div className="text-xs italic text-brand-text/65">
-                  Stranger is typing...
+                  Your chat partner is typing...
                 </div>
               )}
 
