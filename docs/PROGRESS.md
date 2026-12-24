@@ -3,7 +3,7 @@
 Update this file after every completed module or phase.
 
 ## Current Phase
-**Phase 0 — Scaffold & Contract (Done)**
+**Phase 1 — Realtime backend (in progress)**
 
 ## Checklist
 
@@ -21,8 +21,10 @@ Update this file after every completed module or phase.
 - [ ] `apps/server/src/matchmaker.ts` (match/leave/next/cleanup wrapper)
 - [ ] `apps/server/src/moderation.ts` (rate limit, phone/link masking, crisis keywords)
 - [ ] `apps/server/src/index.ts` (Express/HTTP healthcheck + Socket.IO server + heartbeat reaper)
+- [x] Minimal Express health endpoint at `/health` for the runnable scaffold
 
 ### Phase 2: Mobile-First Web UI (`apps/web`)
+- [x] Minimal Next.js landing page for the runnable scaffold; chat UI remains unimplemented
 - [ ] Next.js + Tailwind scaffold (`dvh` layout, dark/light theme)
 - [ ] Landing screen (18+ & rules gate, live online count, **Start chatting**)
 - [ ] Waiting screen (animated pulse, cancel button, icebreaker tip)
