@@ -7,7 +7,8 @@ import { env } from "./config.js";
 import { redis } from "./redis.js";
 
 export const QUEUE_KEY = "queue:waiting";
-export const PRESENCE_KEY = "presence:online";
+export const PRESENCE_KEY = "presence:online:leases";
+const PRESENCE_TTL_SECONDS = 60;
 const ROOM_TTL_SECONDS = 21_600; // 6 hours
 const MATCH_MAX_SCAN = 25;
 
@@ -41,7 +42,8 @@ export async function registerSession(
       lastSeenAt: now,
     })
     .expire(sessionKey, CHAT_CONSTANTS.SESSION_TTL_SECONDS)
-    .sadd(PRESENCE_KEY, sessionId)
+    .zadd(PRESENCE_KEY, Date.now(), sessionId)
+    .expire(PRESENCE_KEY, PRESENCE_TTL_SECONDS)
     .exec();
 
   return "IDLE";
@@ -53,7 +55,8 @@ export async function touchHeartbeat(sessionId: string): Promise<void> {
     .multi()
     .hset(sessionKey, "lastSeenAt", Date.now().toString())
     .expire(sessionKey, CHAT_CONSTANTS.SESSION_TTL_SECONDS)
-    .sadd(PRESENCE_KEY, sessionId)
+    .zadd(PRESENCE_KEY, Date.now(), sessionId)
+    .expire(PRESENCE_KEY, PRESENCE_TTL_SECONDS)
     .exec();
 }
 
@@ -80,7 +83,9 @@ export async function getSessionInfo(sessionId: string): Promise<{
 }
 
 export async function getOnlineCount(): Promise<number> {
-  return redis.scard(PRESENCE_KEY);
+  const cutoff = Date.now() - CHAT_CONSTANTS.HEARTBEAT_TIMEOUT_MS;
+  await redis.zremrangebyscore(PRESENCE_KEY, "-inf", cutoff);
+  return redis.zcard(PRESENCE_KEY);
 }
 
 export async function attemptMatch(
@@ -252,7 +257,7 @@ export async function cleanupSession(sessionId: string): Promise<{
   await redis
     .multi()
     .del(`session:${sessionId}`)
-    .srem(PRESENCE_KEY, sessionId)
+    .zrem(PRESENCE_KEY, sessionId)
     .exec();
 
   return { roomId, partnerId };

@@ -48,6 +48,7 @@ const AppealBodySchema = z.object({
   banCode: z.string().trim().min(4).max(32),
   message: z.string().trim().min(10).max(1_000),
 });
+const SESSION_COOKIE_NAME = "stranger_session";
 
 const app = express();
 app.disable("x-powered-by");
@@ -65,6 +66,25 @@ app.get("/health", async (_req, res) => {
       error: err instanceof Error ? err.message : "Redis unavailable",
     });
   }
+});
+
+app.get("/api/session", (req, res) => {
+  const token = readCookie(req.headers.cookie, SESSION_COOKIE_NAME);
+  if (!verifySignedSessionId(token)) {
+    const sessionId = crypto.randomUUID();
+    const secure = env.NODE_ENV === "production";
+    const cookie = [
+      `${SESSION_COOKIE_NAME}=${signSessionId(sessionId)}`,
+      "Path=/",
+      `Max-Age=${CHAT_CONSTANTS.SESSION_TTL_SECONDS}`,
+      "HttpOnly",
+      `SameSite=${secure ? "None" : "Lax"}`,
+      ...(secure ? ["Secure"] : []),
+    ].join("; ");
+    res.append("Set-Cookie", cookie);
+  }
+
+  res.set("Cache-Control", "no-store").status(204).end();
 });
 
 app.post("/api/appeals", async (req, res) => {
@@ -139,6 +159,18 @@ function verifySignedSessionId(raw: string | undefined): string | null {
   return crypto.timingSafeEqual(sigBuf, expBuf) ? id : null;
 }
 
+function readCookie(
+  header: string | undefined,
+  name: string
+): string | undefined {
+  const prefix = `${name}=`;
+  const cookie = header
+    ?.split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  return cookie?.slice(prefix.length);
+}
+
 const sessionRoom = (sessionId: string) => `s:${sessionId}`;
 
 async function emitMatchToPair(
@@ -152,13 +184,17 @@ async function emitMatchToPair(
 }
 
 io.use((socket, next) => {
-  const token =
-    typeof socket.handshake.auth?.sessionToken === "string"
-      ? socket.handshake.auth.sessionToken
-      : undefined;
-
+  const token = readCookie(
+    socket.handshake.headers.cookie,
+    SESSION_COOKIE_NAME
+  );
   const verifiedId = verifySignedSessionId(token);
-  const sessionId = verifiedId ?? crypto.randomUUID();
+  if (!verifiedId) {
+    next(new Error("Missing or invalid anonymous session cookie."));
+    return;
+  }
+
+  const sessionId = verifiedId;
   const remoteIp =
     (socket.handshake.headers["cf-connecting-ip"] as string | undefined) ??
     socket.handshake.address ??
@@ -181,7 +217,7 @@ io.on("connection", async (socket) => {
     const onlineCount = await getOnlineCount();
 
     socket.emit("session_ready", {
-      sessionId: signSessionId(sessionId),
+      sessionId,
       state,
       onlineCount,
     });
@@ -210,7 +246,18 @@ io.on("connection", async (socket) => {
       return;
     }
 
-    const activeBan = await getActiveBan(sessionId, socket.data.ipHash);
+    let activeBan: Awaited<ReturnType<typeof getActiveBan>>;
+    try {
+      activeBan = await getActiveBan(sessionId, socket.data.ipHash);
+    } catch (err) {
+      console.error("[join_queue] ban check failed:", err);
+      socket.emit("error", {
+        code: "SAFETY_CHECK_FAILED",
+        message: "Safety checks are temporarily unavailable. Please try again.",
+      });
+      return;
+    }
+
     if (activeBan) {
       socket.emit("safety_notice", {
         kind: "ban",
@@ -441,9 +488,10 @@ io.on("connection", async (socket) => {
     }
   });
 
-  socket.on("report_user", async (rawPayload) => {
+  socket.on("report_user", async (rawPayload, acknowledge) => {
     const parsed = ReportUserPayloadSchema.safeParse(rawPayload);
     if (!parsed.success) {
+      acknowledge?.({ ok: false });
       socket.emit("error", {
         code: "INVALID_REPORT",
         message: "Please select a valid report reason.",
@@ -451,30 +499,59 @@ io.on("connection", async (socket) => {
       return;
     }
 
-    const { roomId } = await getSessionInfo(sessionId);
-    if (!roomId) return;
+    try {
+      const { roomId } = await getSessionInfo(sessionId);
+      if (!roomId) {
+        acknowledge?.({ ok: false });
+        return;
+      }
 
-    const { partnerId, buffer } = await teardownRoom(roomId, sessionId, {
-      snapshotBuffer: true,
-    });
+      const { partnerId, buffer } = await teardownRoom(roomId, sessionId, {
+        snapshotBuffer: true,
+      });
 
-    if (partnerId) {
-      await addBlock(sessionId, partnerId);
-      io.to(sessionRoom(partnerId)).emit("partner_left", {
+      if (partnerId) {
+        await addBlock(sessionId, partnerId);
+        io.to(sessionRoom(partnerId)).emit("partner_left", {
+          roomId,
+          reason: "reported",
+        });
+      }
+
+      const reportedSocketId = partnerId
+        ? (await getSessionInfo(partnerId)).socketId
+        : "";
+      const reportedIpHash = reportedSocketId
+        ? io.sockets.sockets.get(reportedSocketId)?.data.ipHash ?? null
+        : null;
+      const reportId = await saveReportSnapshot({
         roomId,
-        reason: "reported",
+        reporterSessionId: sessionId,
+        reportedSessionId: partnerId,
+        reportedIpHash,
+        reason: parsed.data.reason,
+        note: parsed.data.note,
+        transcript: buffer,
+      });
+
+      if (!reportId) {
+        acknowledge?.({ ok: false });
+        socket.emit("error", {
+          code: "REPORT_SAVE_FAILED",
+          message: "The chat ended, but the report could not be saved.",
+        });
+        return;
+      }
+
+      acknowledge?.({ ok: true });
+    } catch (err) {
+      console.error("[report_user] error:", err);
+      acknowledge?.({ ok: false });
+      socket.emit("error", {
+        code: "REPORT_FAILED",
+        message: "The chat ended, but the report could not be completed.",
       });
     }
-
-    await saveReportSnapshot({
-      roomId,
-      reporterSessionId: sessionId,
-      reportedSessionId: partnerId,
-      reportedIpHash: null, // Optional: look up partner's ipHash in Redis if desired
-      reason: parsed.data.reason,
-      note: parsed.data.note,
-      transcript: buffer,
-    });
   });
 
   socket.on("disconnect", async () => {

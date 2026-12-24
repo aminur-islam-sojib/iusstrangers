@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import Redis from "ioredis";
+import { Redis, type RedisOptions } from "ioredis";
 import { env } from "./config.js";
 
 export type MatchLuaResult =
@@ -26,7 +26,7 @@ const MATCH_LUA = fs.readFileSync(
   "utf8"
 );
 
-function createBaseOptions(): Redis.RedisOptions {
+function createBaseOptions(): RedisOptions {
   return {
     maxRetriesPerRequest: null,
     enableReadyCheck: true,
@@ -51,7 +51,7 @@ for (const [label, client] of [
   ["pub", pubClient],
   ["sub", subClient],
 ] as const) {
-  client.on("error", (err) => {
+  client.on("error", (err: Error) => {
     console.error(`[redis:${label}] error:`, err.message);
   });
 }

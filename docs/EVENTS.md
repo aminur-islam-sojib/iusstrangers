@@ -15,7 +15,7 @@ All Socket.IO event names and payload shapes live in `packages/shared/src/events
 | `typing_start` | *(none)* | Notifies active room partner that user is typing (throttled server-side). |
 | `typing_stop` | *(none)* | Clears typing indicator for active room partner. |
 | `next_stranger` | *(none)* | Atomically closes current room, emits `partner_left` to partner, adds both to `recent:` cooldown, re-queues caller. |
-| `report_user` | `{ reason: ReportReason; note?: string }` | Snapshots `room:<id>:buffer` to PostgreSQL, blocks partner for session, ends room, optionally re-queues caller. |
+| `report_user` | `{ reason: ReportReason; note?: string }`, acknowledgment `{ ok: boolean }` | Snapshots `room:<id>:buffer` to PostgreSQL, blocks partner for session, and ends the room. The caller re-queues only after an `{ ok: true }` acknowledgment. |
 | `block_user` | *(none)* | Adds partner to `blocked:` set, ends room, emits `partner_left` to partner. |
 | `heartbeat` | *(none)* | Refreshes session liveness TTL (sent every 15s; missing 2 pings cleans up dead sockets). |
 

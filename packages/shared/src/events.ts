@@ -144,7 +144,10 @@ export interface ClientToServerEvents {
   typing_start: () => void;
   typing_stop: () => void;
   next_stranger: () => void;
-  report_user: (payload: ReportUserPayload) => void;
+  report_user: (
+    payload: ReportUserPayload,
+    acknowledge?: (result: { ok: boolean }) => void
+  ) => void;
   block_user: () => void;
   heartbeat: () => void;
 }

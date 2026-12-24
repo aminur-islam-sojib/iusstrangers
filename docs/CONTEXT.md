@@ -37,7 +37,7 @@ A fast, calm, anonymous 1-on-1 random text chat web app inspired by `twostranger
 | `recent:<id>` | Set | 5m | Recently skipped partners so `Next` does not instantly re-match |
 | `blocked:<id>` | Set | 24h | Blocked partners for the session |
 | `rl:msg:<id>` | Counter | 5s | Sliding message rate limit |
-| `presence:online` | Set | 60s refresh | Active online `sessionId` count |
+| `presence:online:leases` | Sorted set | 60s key TTL; heartbeat timestamp scores expire after timeout | Active online `sessionId` count |
 
 ## Session State Machine
 `IDLE` -> `QUEUED` -> `CHATTING` -> (`IDLE` | `QUEUED`)

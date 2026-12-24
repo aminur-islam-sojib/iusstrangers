@@ -25,7 +25,6 @@ export interface ChatMessage {
 
 const WS_URL =
   process.env.NEXT_PUBLIC_WS_URL ?? "http://localhost:4000";
-const SESSION_STORAGE_KEY = "sc_session_token";
 
 type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -67,24 +66,26 @@ export function useStrangerChat() {
   }, []);
 
   useEffect(() => {
-    const savedToken =
-      typeof window !== "undefined"
-        ? window.sessionStorage.getItem(SESSION_STORAGE_KEY) ?? undefined
-        : undefined;
-
     const socket: TypedSocket = io(WS_URL, {
       transports: ["websocket", "polling"],
       withCredentials: true,
-      auth: savedToken ? { sessionToken: savedToken } : {},
       reconnectionAttempts: 10,
       reconnectionDelay: 1_000,
+      autoConnect: false,
     });
 
     socketRef.current = socket;
+    let cancelled = false;
 
     socket.on("connect", () => {
       setConnected(true);
       setErrorMsg(null);
+    });
+
+    socket.on("connect_error", (err) => {
+      setConnected(false);
+      setErrorMsg("Could not connect to chat. Please try again.");
+      console.error("[socket] connection failed:", err.message);
     });
 
     socket.on("disconnect", () => {
@@ -94,9 +95,6 @@ export function useStrangerChat() {
     });
 
     socket.on("session_ready", (payload) => {
-      if (typeof window !== "undefined") {
-        window.sessionStorage.setItem(SESSION_STORAGE_KEY, payload.sessionId);
-      }
       setOnlineCount(payload.onlineCount);
     });
 
@@ -181,8 +179,11 @@ export function useStrangerChat() {
       setSafetyNotice(notice);
     });
 
-    socket.on("error", ({ message }) => {
+    socket.on("error", ({ code, message }) => {
       setErrorMsg(message);
+      if (code === "BOT_CHECK_FAILED") {
+        setView("landing");
+      }
     });
 
     const hbTimer = setInterval(() => {
@@ -191,7 +192,21 @@ export function useStrangerChat() {
       }
     }, CHAT_CONSTANTS.HEARTBEAT_INTERVAL_MS);
 
+    void fetch(`${WS_URL}/api/session`, { credentials: "include" })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Session initialization failed: ${response.status}`);
+        }
+        if (!cancelled) socket.connect();
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        console.error("[session] initialization failed:", err);
+        setErrorMsg("Could not start an anonymous session. Please refresh.");
+      });
+
     return () => {
+      cancelled = true;
       clearInterval(hbTimer);
       clearNextArm();
       stopTypingEmit();
@@ -297,12 +312,22 @@ export function useStrangerChat() {
     (reason: ReportReason, note?: string) => {
       stopTypingEmit();
       clearNextArm();
-      socketRef.current?.emit("report_user", { reason, note });
-      setView("waiting");
+      setErrorMsg(null);
+      setView("ended");
+      setEndedReason("reported");
       setMessages([]);
-      setEndedReason(null);
       setSafetyNotice(null);
-      socketRef.current?.emit("next_stranger");
+      socketRef.current?.emit("report_user", { reason, note }, ({ ok }) => {
+        if (!ok) {
+          setErrorMsg(
+            "The chat ended, but the report was not saved. You can continue with a new stranger."
+          );
+          return;
+        }
+
+        setView("waiting");
+        socketRef.current?.emit("next_stranger");
+      });
     },
     [clearNextArm, stopTypingEmit]
   );

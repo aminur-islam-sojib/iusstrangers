@@ -6,10 +6,10 @@ RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
 WORKDIR /app
 
 FROM base AS deps
-COPY package.json pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/server/package.json ./apps/server/
-RUN pnpm install --no-frozen-lockfile --filter @stranger-chat/server...
+RUN pnpm install --frozen-lockfile --filter @stranger-chat/server...
 
 FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
@@ -25,10 +25,10 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
-COPY package.json pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/server/package.json ./apps/server/
-RUN pnpm install --prod --no-frozen-lockfile --filter @stranger-chat/server...
+RUN pnpm install --prod --frozen-lockfile --filter @stranger-chat/server...
 
 COPY --from=build /app/packages/shared/dist ./packages/shared/dist
 COPY --from=build /app/apps/server/dist ./apps/server/dist

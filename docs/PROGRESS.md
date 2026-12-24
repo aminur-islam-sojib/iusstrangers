@@ -1,9 +1,9 @@
 # Stranger Chat — Progress Checklist
 
-All MVP phases are complete. Ready for local testing, staging load tests, and launch!
+The MVP implementation is in place. Local builds and smoke tests pass; production readiness is still being verified.
 
 ## Current Phase
-**Complete — Ready to Deploy**
+**Phase 4 — Hardening and staging verification (in progress)**
 
 ## Checklist
 
@@ -39,9 +39,18 @@ All MVP phases are complete. Ready for local testing, staging load tests, and la
 - [x] Ban check on `join_queue` and `next_stranger`
 - [x] `POST /api/appeals` endpoint
 
-### Phase 4: Hardening & Launch — Complete
+### Phase 4: Hardening & Launch — In Progress
 - [x] `apps/server/Dockerfile` (multi-stage production image)
 - [x] `docker-compose.prod.yml` (Redis, Postgres, realtime server, Nginx)
 - [x] `deploy/nginx/stranger-chat.conf` (Socket.IO WebSocket proxy behind Cloudflare)
 - [x] `loadtest/artillery.yml` (matchmaking & `Next` spike test)
 - [x] `docs/DEPLOY.md` (production launch checklist)
+- [x] Local `docker compose up --build -d` builds and starts the web, server, Redis, and PostgreSQL services
+- [x] Local `pnpm build` passes
+- [x] Smoke-tested anonymous cookie handshake, two-client matching, message relay, and `Next`
+- [x] Added an integration test for anonymous matching, relay, and `Next`
+- [x] Multi-stage production server Dockerfile builds with the frozen workspace lockfile
+- [ ] Validate production Compose using deployment `.env` secrets
+- [ ] Exercise Turnstile with real staging site/secret keys
+- [ ] Expand automated regression tests to successful reporting, bans, and moderation
+- [ ] Run Artillery against staging and record results before launch

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Flag,
@@ -12,7 +12,10 @@ import {
 import { CHAT_CONSTANTS } from "@stranger-chat/shared";
 import { ReportModal } from "@/components/ReportModal";
 import { SafetyNoticeCard } from "@/components/SafetyNoticeCard";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 import { useStrangerChat } from "@/hooks/useStrangerChat";
+
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
 const ICEBREAKERS = [
   "What's the best song you heard this week?",
@@ -43,9 +46,11 @@ export default function HomePage() {
     dismissError,
   } = useStrangerChat();
 
-  const [agreed, setAgreed] = useState(true);
+  const [agreed, setAgreed] = useState(false);
   const [draft, setDraft] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileKey, setTurnstileKey] = useState(0);
   const [icebreakerIdx] = useState(() =>
     Math.floor(Math.random() * ICEBREAKERS.length)
   );
@@ -69,6 +74,16 @@ export default function HomePage() {
       sendMessage(draft);
       setDraft("");
     }
+  };
+
+  const handleTurnstileToken = useCallback((token: string | null) => {
+    setTurnstileToken(token);
+  }, []);
+
+  const handleStartChat = () => {
+    startChat(turnstileToken ?? undefined);
+    setTurnstileToken(null);
+    setTurnstileKey((key) => key + 1);
   };
 
   const endedText =
@@ -167,13 +182,29 @@ export default function HomePage() {
               </label>
             </div>
 
+            {TURNSTILE_SITE_KEY && (
+              <TurnstileWidget
+                key={turnstileKey}
+                siteKey={TURNSTILE_SITE_KEY}
+                onToken={handleTurnstileToken}
+              />
+            )}
+
             <button
               type="button"
-              disabled={!connected || !agreed}
-              onClick={() => startChat()}
+              disabled={
+                !connected ||
+                !agreed ||
+                (Boolean(TURNSTILE_SITE_KEY) && !turnstileToken)
+              }
+              onClick={handleStartChat}
               className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {connected ? "Start chatting" : "Connecting..."}
+              {!connected
+                ? "Connecting..."
+                : TURNSTILE_SITE_KEY && !turnstileToken
+                ? "Verify to continue"
+                : "Start chatting"}
               {connected && <ArrowRight className="h-4 w-4" />}
             </button>
           </div>

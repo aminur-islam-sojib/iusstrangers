@@ -12,6 +12,11 @@ RUN pnpm install --filter @stranger-chat/web... --frozen-lockfile
 
 COPY . .
 
+ARG NEXT_PUBLIC_WS_URL=http://localhost:4000
+ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=
+ENV NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL}
+ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+
 RUN pnpm --filter @stranger-chat/shared build \
     && pnpm --filter @stranger-chat/web build \
     && chown -R node:node /app
@@ -19,5 +24,6 @@ RUN pnpm --filter @stranger-chat/shared build \
 ENV NODE_ENV=production
 EXPOSE 3000
 USER node
+WORKDIR /app/apps/web
 
-CMD ["node", "apps/web/node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]
+CMD ["node", "node_modules/next/dist/bin/next", "start", "-H", "0.0.0.0", "-p", "3000"]

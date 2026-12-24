@@ -53,37 +53,32 @@ export async function getActiveBan(
   sessionId: string,
   ipHash: string | null
 ): Promise<ActiveBan | null> {
-  try {
-    const sessionHash = hashIdentifier(sessionId);
-    const { rows } = await pool.query<{
-      id: string;
-      ban_code: string;
-      reason: string;
-      expires_at: Date | null;
-    }>(
-      `SELECT id, ban_code, reason, expires_at
-       FROM bans
-       WHERE lifted_at IS NULL
-         AND (expires_at IS NULL OR expires_at > NOW())
-         AND (session_hash = $1 OR ($2::text IS NOT NULL AND ip_hash = $2))
-       ORDER BY expires_at DESC NULLS FIRST
-       LIMIT 1`,
-      [sessionHash, ipHash]
-    );
+  const sessionHash = hashIdentifier(sessionId);
+  const { rows } = await pool.query<{
+    id: string;
+    ban_code: string;
+    reason: string;
+    expires_at: Date | null;
+  }>(
+    `SELECT id, ban_code, reason, expires_at
+     FROM bans
+     WHERE lifted_at IS NULL
+       AND (expires_at IS NULL OR expires_at > NOW())
+       AND (session_hash = $1 OR ($2::text IS NOT NULL AND ip_hash = $2))
+     ORDER BY expires_at DESC NULLS FIRST
+     LIMIT 1`,
+    [sessionHash, ipHash]
+  );
 
-    const row = rows[0];
-    if (!row) return null;
+  const row = rows[0];
+  if (!row) return null;
 
-    return {
-      id: row.id,
-      banCode: row.ban_code,
-      reason: row.reason,
-      expiresAt: row.expires_at ? row.expires_at.toISOString() : null,
-    };
-  } catch (err) {
-    console.error("[db] getActiveBan error:", err);
-    return null;
-  }
+  return {
+    id: row.id,
+    banCode: row.ban_code,
+    reason: row.reason,
+    expiresAt: row.expires_at ? row.expires_at.toISOString() : null,
+  };
 }
 
 export async function saveReportSnapshot(params: {
