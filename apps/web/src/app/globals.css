@@ -3,11 +3,20 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
   html,
   body {
     height: 100%;
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: #FFFAF8;
+    color: #2a0014;
   }
 }
 

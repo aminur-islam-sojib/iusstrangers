@@ -16,14 +16,14 @@ export function SafetyNoticeCard({ notice, onDismiss }: SafetyNoticeCardProps) {
       className={`mx-auto mb-2 w-full max-w-2xl rounded-xl border p-3 text-sm ${
         isCrisis
           ? "border-amber-400/70 bg-amber-50 text-amber-950 dark:border-amber-600/60 dark:bg-amber-950/50 dark:text-amber-100"
-          : "border-zinc-300 bg-white text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
+          : "border-brand-border bg-white text-brand-text"
       }`}
     >
       <div className="flex items-start gap-2.5">
         {isCrisis ? (
           <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
         ) : (
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-brand-secondary" />
         )}
         <div className="flex-1">
           <p className="leading-snug">{notice.message}</p>

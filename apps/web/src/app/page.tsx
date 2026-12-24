@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import {
   ArrowRight,
   Flag,
   Loader2,
-  MessageCircle,
   Send,
   ShieldCheck,
 } from "lucide-react";
@@ -96,22 +96,29 @@ export default function HomePage() {
       : "Chat ended.";
 
   return (
-    <main className="flex h-[100dvh] w-full flex-col overflow-hidden bg-zinc-50 dark:bg-zinc-950">
+    <main className="flex h-[100dvh] w-full flex-col overflow-hidden bg-brand-background text-brand-text">
       {/* Header */}
-      <header className="safe-pt shrink-0 border-b border-zinc-200 bg-white/90 px-4 pb-2.5 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
+      <header className="safe-pt shrink-0 border-b border-brand-border bg-brand-background/95 px-4 pb-2.5 backdrop-blur">
         <div className="mx-auto flex w-full max-w-2xl items-center justify-between">
           <div className="flex items-center gap-2">
-            <MessageCircle className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+            <Image
+              src="/iusstraner.svg"
+              alt=""
+              width={32}
+              height={32}
+              priority
+              className="h-8 w-8 rounded-lg object-cover"
+            />
             <span className="text-sm font-semibold tracking-tight">
               Stranger Chat
             </span>
           </div>
 
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-border bg-brand-background px-2.5 py-1 text-xs font-medium text-brand-text">
               <span
                 className={`h-2 w-2 rounded-full ${
-                  connected ? "bg-emerald-500" : "bg-amber-500"
+                  connected ? "bg-brand-online" : "bg-amber-500"
                 }`}
               />
               {onlineCount.toLocaleString()} online
@@ -122,7 +129,7 @@ export default function HomePage() {
                 type="button"
                 onClick={() => setReportOpen(true)}
                 aria-label="Report or block stranger"
-                className="rounded-lg border border-zinc-200 p-1.5 text-zinc-500 hover:border-red-300 hover:text-red-600 dark:border-zinc-800 dark:hover:border-red-800"
+                className="rounded-lg border border-brand-border p-1.5 text-brand-text/70 hover:border-brand-primary hover:text-brand-primary"
               >
                 <Flag className="h-4 w-4" />
               </button>
@@ -154,14 +161,14 @@ export default function HomePage() {
             <h1 className="text-3xl font-bold tracking-tight">
               Talk to one random stranger.
             </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+            <p className="mt-2.5 text-sm leading-relaxed text-brand-text/75">
               No login, no profile, text only. Chats disappear the moment you
               leave.
             </p>
 
-            <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-4 text-left text-xs text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-              <div className="mb-2 flex items-center gap-1.5 font-semibold text-zinc-800 dark:text-zinc-200">
-                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+            <div className="mt-6 rounded-2xl border border-brand-border bg-white p-4 text-left text-xs text-brand-text/75">
+              <div className="mb-2 flex items-center gap-1.5 font-semibold text-brand-text">
+                <ShieldCheck className="h-4 w-4 text-brand-primary" />
                 Quick rules
               </div>
               <ul className="space-y-1">
@@ -171,12 +178,12 @@ export default function HomePage() {
                 <li>• Humans only — no bots.</li>
               </ul>
 
-              <label className="mt-3.5 flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-800 dark:text-zinc-200">
+              <label className="mt-3.5 flex cursor-pointer items-center gap-2 text-xs font-medium text-brand-text">
                 <input
                   type="checkbox"
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
-                  className="h-4 w-4 accent-emerald-600"
+                  className="h-4 w-4 accent-brand-primary"
                 />
                 I am 18+ and agree to these rules
               </label>
@@ -198,7 +205,7 @@ export default function HomePage() {
                 (Boolean(TURNSTILE_SITE_KEY) && !turnstileToken)
               }
               onClick={handleStartChat}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-primary px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-secondary disabled:cursor-not-allowed disabled:opacity-50"
             >
               {!connected
                 ? "Connecting..."
@@ -214,17 +221,17 @@ export default function HomePage() {
       {/* WAITING VIEW */}
       {view === "waiting" && (
         <section className="flex flex-1 flex-col items-center justify-center px-5 text-center">
-          <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
+          <Loader2 className="h-8 w-8 animate-spin text-brand-primary" />
           <h2 className="mt-4 text-lg font-semibold">
             Looking for someone to chat with...
           </h2>
-          <p className="mt-1.5 max-w-xs text-xs text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1.5 max-w-xs text-xs text-brand-text/65">
             Icebreaker idea: &ldquo;{ICEBREAKERS[icebreakerIdx]}&rdquo;
           </p>
           <button
             type="button"
             onClick={cancelSearch}
-            className="mt-6 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="mt-6 rounded-xl border border-brand-border px-4 py-2 text-sm font-medium text-brand-text hover:bg-brand-border/40"
           >
             Cancel
           </button>
@@ -236,7 +243,7 @@ export default function HomePage() {
         <>
           <div className="flex-1 overflow-y-auto px-4 py-4">
             <div className="mx-auto flex w-full max-w-2xl flex-col gap-2.5">
-              <div className="mb-2 text-center text-xs text-zinc-500 dark:text-zinc-400">
+              <div className="mb-2 text-center text-xs text-brand-text/65">
                 You&apos;re connected with a random stranger. Say hi!
               </div>
 
@@ -254,14 +261,14 @@ export default function HomePage() {
                         msg.blockedReason
                           ? "border border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
                           : isMe
-                          ? "rounded-br-sm bg-emerald-600 text-white"
-                          : "rounded-bl-sm border border-zinc-200 bg-white text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+                          ? "rounded-br-sm bg-brand-primary text-white"
+                          : "rounded-bl-sm border border-brand-border bg-brand-received text-brand-text"
                       }`}
                     >
                       {msg.text}
                     </div>
                     {msg.redacted && (
-                      <span className="mt-0.5 px-1 text-[10px] text-zinc-400">
+                      <span className="mt-0.5 px-1 text-[10px] text-brand-text/55">
                         Contact info hidden for safety
                       </span>
                     )}
@@ -275,7 +282,7 @@ export default function HomePage() {
               })}
 
               {isPartnerTyping && view === "chatting" && (
-                <div className="text-xs italic text-zinc-500 dark:text-zinc-400">
+                <div className="text-xs italic text-brand-text/65">
                   Stranger is typing...
                 </div>
               )}
@@ -285,7 +292,7 @@ export default function HomePage() {
           </div>
 
           {/* Bottom Composer / Ended Bar */}
-          <footer className="safe-pb shrink-0 border-t border-zinc-200 bg-white px-3 pt-2.5 dark:border-zinc-800 dark:bg-zinc-950">
+          <footer className="safe-pb shrink-0 border-t border-brand-border bg-brand-background px-3 pt-2.5">
             {safetyNotice && (
               <SafetyNoticeCard
                 notice={safetyNotice}
@@ -294,14 +301,14 @@ export default function HomePage() {
             )}
 
             {view === "ended" ? (
-              <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900">
-                <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+              <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 rounded-xl border border-brand-border bg-white px-4 py-3">
+                <span className="text-sm font-medium text-brand-text">
                   {endedText}
                 </span>
                 <button
                   type="button"
                   onClick={handleNextClick}
-                  className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+                  className="shrink-0 rounded-xl bg-brand-primary px-4 py-2 text-sm font-semibold text-white hover:bg-brand-secondary"
                 >
                   New stranger
                 </button>
@@ -317,7 +324,7 @@ export default function HomePage() {
                   className={`h-11 shrink-0 rounded-xl border px-3 text-xs font-semibold transition ${
                     isNextArmed
                       ? "border-red-500 bg-red-600 text-white"
-                      : "border-zinc-300 bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                      : "border-brand-border bg-brand-received text-brand-text hover:bg-brand-border"
                   }`}
                 >
                   {isNextArmed ? "Sure?" : "Next"}
@@ -333,14 +340,14 @@ export default function HomePage() {
                   maxLength={CHAT_CONSTANTS.MAX_MESSAGE_LENGTH}
                   rows={1}
                   placeholder="Write a message..."
-                  className="max-h-28 min-h-[2.75rem] flex-1 resize-none rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-500 dark:border-zinc-700 dark:bg-zinc-900"
+                  className="max-h-28 min-h-[2.75rem] flex-1 resize-none rounded-xl border border-brand-border bg-white px-3.5 py-2.5 text-sm text-brand-text outline-none focus:border-brand-primary"
                 />
 
                 <button
                   type="submit"
                   disabled={!draft.trim()}
                   aria-label="Send message"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-primary text-white transition hover:bg-brand-secondary disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Send className="h-4 w-4" />
                 </button>

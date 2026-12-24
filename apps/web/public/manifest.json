@@ -4,7 +4,14 @@
   "description": "Anonymous 1-on-1 random text chat. No login required.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#FFFAF8",
+  "theme_color": "#FFFAF8",
+  "icons": [
+    {
+      "src": "/iusstraner.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
   "orientation": "portrait"
 }
