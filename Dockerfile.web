@@ -17,8 +17,7 @@ ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=
 ENV NEXT_PUBLIC_WS_URL=${NEXT_PUBLIC_WS_URL}
 ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
 
-RUN pnpm --filter @stranger-chat/shared build \
-    && pnpm --filter @stranger-chat/web build \
+RUN pnpm --filter @stranger-chat/web build \
     && chown -R node:node /app
 
 ENV NODE_ENV=production

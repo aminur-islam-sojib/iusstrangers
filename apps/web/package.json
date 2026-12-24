@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
-    "build": "next build",
+    "build": "pnpm --filter @stranger-chat/shared build && next build",
     "start": "next start -p 3000",
     "test:integration": "node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit"
