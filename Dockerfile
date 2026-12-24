@@ -20,4 +20,4 @@ ENV NODE_ENV=production
 EXPOSE 4000
 USER node
 
-CMD ["pnpm", "--filter", "@stranger-chat/server", "start"]
+CMD ["node", "apps/server/dist/index.js"]

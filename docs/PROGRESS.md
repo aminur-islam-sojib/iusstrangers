@@ -3,7 +3,7 @@
 Update this file after every completed module or phase.
 
 ## Current Phase
-**Phase 1 — Realtime backend (in progress)**
+**Phase 3 — Safety, Persistence & Admin (next)**
 
 ## Checklist
 
@@ -14,30 +14,29 @@ Update this file after every completed module or phase.
 - [x] Monorepo root (`package.json`, `pnpm-workspace.yaml`, `docker-compose.yml`, `.env.example`)
 - [x] `packages/shared/src/events.ts` (Zod schemas & Socket.IO types)
 
-### Phase 1: Realtime Backend (`apps/server`)
-- [ ] `apps/server/src/config.ts` (env validation with Zod)
-- [ ] `apps/server/src/redis.ts` (ioredis client + pub/sub clients)
-- [ ] `apps/server/src/lua/match.lua` (atomic queue + room + cooldown matchmaker)
-- [ ] `apps/server/src/matchmaker.ts` (match/leave/next/cleanup wrapper)
-- [ ] `apps/server/src/moderation.ts` (rate limit, phone/link masking, crisis keywords)
-- [ ] `apps/server/src/index.ts` (Express/HTTP healthcheck + Socket.IO server + heartbeat reaper)
-- [x] Minimal Express health endpoint at `/health` for the runnable scaffold
+### Phase 1: Realtime Backend (`apps/server`) — Complete
+- [x] `apps/server/src/config.ts` (env validation with Zod)
+- [x] `apps/server/src/redis.ts` (ioredis client + pub/sub clients + `tryMatch` Lua command)
+- [x] `apps/server/src/lua/match.lua` (atomic queue + room + cooldown matchmaker)
+- [x] `apps/server/src/matchmaker.ts` (match/leave/next/cleanup wrapper + ephemeral buffer)
+- [x] `apps/server/src/moderation.ts` (rate limit, phone/email/link masking, crisis keywords, Turnstile)
+- [x] `apps/server/src/index.ts` (Express healthcheck + Socket.IO Redis adapter + signed session + heartbeat reaper)
 
-### Phase 2: Mobile-First Web UI (`apps/web`)
-- [x] Minimal Next.js landing page for the runnable scaffold; chat UI remains unimplemented
-- [ ] Next.js + Tailwind scaffold (`dvh` layout, dark/light theme)
-- [ ] Landing screen (18+ & rules gate, live online count, **Start chatting**)
-- [ ] Waiting screen (animated pulse, cancel button, icebreaker tip)
-- [ ] Active chat screen (message list, typing indicator, input bar, **double-tap Next**)
-- [ ] Disconnected state (`partner_left` banner + instant **Next**)
-- [ ] Report / Block modal + crisis helpline card
-- [ ] PWA manifest & service worker
+### Phase 2: Mobile-First Web UI (`apps/web`) — Complete
+- [x] Next.js + Tailwind scaffold (`dvh` layout, automatic light/dark theme, `interactiveWidget: "resizes-content"`)
+- [x] Socket hook (`apps/web/src/hooks/useStrangerChat.ts`) wired to `@stranger-chat/shared`
+- [x] Landing screen (18+ & rules gate, live online count, **Start chatting**)
+- [x] Waiting screen (animated pulse, cancel button, icebreaker tip)
+- [x] Active chat screen (message list, typing indicator, input bar, **double-tap Next**)
+- [x] Disconnected state (`partner_left` banner + single-tap **New stranger**)
+- [x] Report / Block modal (`ReportModal.tsx`) + crisis helpline card (`SafetyNoticeCard.tsx`)
+- [x] PWA manifest (`public/manifest.json`)
 
 ### Phase 3: Safety, Persistence & Admin
 - [ ] PostgreSQL schema (reports, bans, appeals, aggregate stats)
-- [ ] Cloudflare Turnstile verification in `join_queue`
-- [ ] Signed `HttpOnly` session cookie handshake
+- [ ] Persist `report_user` snapshots to PostgreSQL
 - [ ] Progressive ban & appeal flow
+- [ ] Cloudflare Turnstile widget wired into `join_queue`
 
 ### Phase 4: Hardening & Launch
 - [ ] Load test script (`k6` or `artillery` simulating 5k–10k sockets hitting `Next`)
@@ -45,4 +44,4 @@ Update this file after every completed module or phase.
 - [ ] Deploy frontend (Vercel/Cloudflare Pages) & server (VPS + Cloudflare)
 
 ## Next Step
-Write `apps/server/src/config.ts`, `apps/server/src/redis.ts`, and `apps/server/src/lua/match.lua`.
+Build Phase 3: PostgreSQL schema + `apps/server/src/db.ts` + persisting `report_user` snapshots and ban checks.

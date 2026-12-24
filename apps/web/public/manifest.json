@@ -1,0 +1,10 @@
+{
+  "name": "Stranger Chat",
+  "short_name": "StrangerChat",
+  "description": "Anonymous 1-on-1 random text chat. No login required.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "orientation": "portrait"
+}

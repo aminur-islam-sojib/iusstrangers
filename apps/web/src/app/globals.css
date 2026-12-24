@@ -1,71 +1,20 @@
-:root {
-  color-scheme: dark;
-  background: #101318;
-  color: #f3f5f7;
-  font-family: Arial, Helvetica, sans-serif;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
-* {
-  box-sizing: border-box;
+.safe-pb {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-}
-
-.page {
-  display: grid;
-  min-height: 100vh;
-  min-height: 100dvh;
-  place-items: center;
-  padding: 24px;
-}
-
-.card {
-  width: min(100%, 560px);
-  padding: clamp(28px, 7vw, 56px);
-  border: 1px solid #2a3039;
-  border-radius: 24px;
-  background: #181c23;
-  box-shadow: 0 24px 80px rgb(0 0 0 / 24%);
-}
-
-.eyebrow {
-  margin: 0 0 28px;
-  color: #9da9ba;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-}
-
-h1 {
-  max-width: 12ch;
-  margin: 0;
-  font-size: clamp(2.5rem, 9vw, 4rem);
-  letter-spacing: -0.055em;
-  line-height: 1.02;
-}
-
-.description {
-  margin: 22px 0 0;
-  color: #c1c8d2;
-  font-size: 1.05rem;
-  line-height: 1.6;
-}
-
-.status {
-  margin: 32px 0 0;
-  padding: 16px;
-  border: 1px solid #343d4a;
-  border-radius: 12px;
-  background: #202630;
-  color: #e0e6ee;
-  line-height: 1.55;
-}
-
-.principles {
-  margin: 28px 0 0;
-  color: #8995a5;
-  font-size: 0.875rem;
+.safe-pt {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
 }
