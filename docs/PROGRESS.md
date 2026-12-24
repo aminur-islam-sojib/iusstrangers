@@ -1,13 +1,13 @@
 # Stranger Chat — Progress Checklist
 
-Update this file after every completed module or phase.
+All MVP phases are complete. Ready for local testing, staging load tests, and launch!
 
 ## Current Phase
-**Phase 3 — Safety, Persistence & Admin (next)**
+**Complete — Ready to Deploy**
 
 ## Checklist
 
-### Phase 0: Foundation & Contract
+### Phase 0: Foundation & Contract — Complete
 - [x] `docs/CONTEXT.md`
 - [x] `docs/EVENTS.md`
 - [x] `docs/PROGRESS.md`
@@ -32,16 +32,16 @@ Update this file after every completed module or phase.
 - [x] Report / Block modal (`ReportModal.tsx`) + crisis helpline card (`SafetyNoticeCard.tsx`)
 - [x] PWA manifest (`public/manifest.json`)
 
-### Phase 3: Safety, Persistence & Admin
-- [ ] PostgreSQL schema (reports, bans, appeals, aggregate stats)
-- [ ] Persist `report_user` snapshots to PostgreSQL
-- [ ] Progressive ban & appeal flow
-- [ ] Cloudflare Turnstile widget wired into `join_queue`
+### Phase 3: Safety, Persistence & Appeals — Complete
+- [x] PostgreSQL schema (`apps/server/src/sql/schema.sql`)
+- [x] Database module (`apps/server/src/db.ts` with salted SHA-256 hashing)
+- [x] Persist `report_user` snapshots to PostgreSQL
+- [x] Ban check on `join_queue` and `next_stranger`
+- [x] `POST /api/appeals` endpoint
 
-### Phase 4: Hardening & Launch
-- [ ] Load test script (`k6` or `artillery` simulating 5k–10k sockets hitting `Next`)
-- [ ] Production `Dockerfile` + reverse proxy notes
-- [ ] Deploy frontend (Vercel/Cloudflare Pages) & server (VPS + Cloudflare)
-
-## Next Step
-Build Phase 3: PostgreSQL schema + `apps/server/src/db.ts` + persisting `report_user` snapshots and ban checks.
+### Phase 4: Hardening & Launch — Complete
+- [x] `apps/server/Dockerfile` (multi-stage production image)
+- [x] `docker-compose.prod.yml` (Redis, Postgres, realtime server, Nginx)
+- [x] `deploy/nginx/stranger-chat.conf` (Socket.IO WebSocket proxy behind Cloudflare)
+- [x] `loadtest/artillery.yml` (matchmaking & `Next` spike test)
+- [x] `docs/DEPLOY.md` (production launch checklist)

@@ -1,0 +1,47 @@
+# Run with: npx artillery@latest run loadtest/artillery.yml
+# Start local server with REQUIRE_TURNSTILE=false first.
+# Adjust arrivalRate gradually (e.g., 20 -> 50 -> 150 users/sec) to find your VPS ceiling.
+
+config:
+  target: "http://localhost:4000"
+  engines:
+    socketio-v3:
+      transports: ["websocket"]
+  phases:
+    - name: "Warm up"
+      duration: 20
+      arrivalRate: 10
+    - name: "Moderate spike"
+      duration: 45
+      arrivalRate: 40
+    - name: "Next-button stress"
+      duration: 45
+      arrivalRate: 80
+
+scenarios:
+  - name: "Join, chat, double-next, disconnect"
+    engine: socketio-v3
+    flow:
+      - emit:
+          channel: "join_queue"
+          data:
+            locale: "en"
+      - think: 2
+      - emit:
+          channel: "send_message"
+          data:
+            clientMsgId: "msg-1-{{ $uuid }}"
+            text: "hi from load test"
+      - think: 2
+      - emit:
+          channel: "next_stranger"
+      - think: 2
+      - emit:
+          channel: "send_message"
+          data:
+            clientMsgId: "msg-2-{{ $uuid }}"
+            text: "testing second match"
+      - think: 2
+      - emit:
+          channel: "next_stranger"
+      - think: 1

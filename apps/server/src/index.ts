@@ -4,6 +4,7 @@ import cors from "cors";
 import express from "express";
 import { Server } from "socket.io";
 import { createAdapter } from "@socket.io/redis-adapter";
+import { z } from "zod";
 import {
   CHAT_CONSTANTS,
   JoinQueuePayloadSchema,
@@ -13,6 +14,14 @@ import {
   type ServerToClientEvents,
 } from "@stranger-chat/shared";
 import { env } from "./config.js";
+import {
+  closeDatabase,
+  createAppeal,
+  getActiveBan,
+  hashIdentifier,
+  initDatabase,
+  saveReportSnapshot,
+} from "./db.js";
 import {
   addBlock,
   appendRoomMessage,
@@ -30,9 +39,15 @@ import { closeRedis, pubClient, redis, subClient } from "./redis.js";
 
 interface SocketData {
   sessionId: string;
+  ipHash: string | null;
   lastHeartbeatAt: number;
   lastTypingEmitAt: number;
 }
+
+const AppealBodySchema = z.object({
+  banCode: z.string().trim().min(4).max(32),
+  message: z.string().trim().min(10).max(1_000),
+});
 
 const app = express();
 app.disable("x-powered-by");
@@ -48,6 +63,32 @@ app.get("/health", async (_req, res) => {
     res.status(503).json({
       ok: false,
       error: err instanceof Error ? err.message : "Redis unavailable",
+    });
+  }
+});
+
+app.post("/api/appeals", async (req, res) => {
+  const parsed = AppealBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      ok: false,
+      message: "Provide a valid Ban ID and a message (10–1,000 characters).",
+    });
+    return;
+  }
+
+  try {
+    const result = await createAppeal(parsed.data.banCode, parsed.data.message);
+    if (!result.ok) {
+      res.status(result.status).json({ ok: false, message: result.message });
+      return;
+    }
+    res.status(201).json({ ok: true, appealId: result.appealId });
+  } catch (err) {
+    console.error("[api/appeals] error:", err);
+    res.status(500).json({
+      ok: false,
+      message: "Could not submit appeal right now. Please try again later.",
     });
   }
 });
@@ -98,8 +139,6 @@ function verifySignedSessionId(raw: string | undefined): string | null {
   return crypto.timingSafeEqual(sigBuf, expBuf) ? id : null;
 }
 
-// Each session joins its own private Socket.IO room `s:<sessionId>` so
-// cross-instance events work cleanly through the Redis adapter.
 const sessionRoom = (sessionId: string) => `s:${sessionId}`;
 
 async function emitMatchToPair(
@@ -120,12 +159,16 @@ io.use((socket, next) => {
 
   const verifiedId = verifySignedSessionId(token);
   const sessionId = verifiedId ?? crypto.randomUUID();
+  const remoteIp =
+    (socket.handshake.headers["cf-connecting-ip"] as string | undefined) ??
+    socket.handshake.address ??
+    "";
 
   socket.data.sessionId = sessionId;
+  socket.data.ipHash = remoteIp ? hashIdentifier(remoteIp) : null;
   socket.data.lastHeartbeatAt = Date.now();
   socket.data.lastTypingEmitAt = 0;
 
-  // Expose signed token back via handshake response payload on session_ready
   next();
 });
 
@@ -163,6 +206,21 @@ io.on("connection", async (socket) => {
       socket.emit("error", {
         code: "INVALID_PAYLOAD",
         message: "Invalid queue request.",
+      });
+      return;
+    }
+
+    const activeBan = await getActiveBan(sessionId, socket.data.ipHash);
+    if (activeBan) {
+      socket.emit("safety_notice", {
+        kind: "ban",
+        banId: activeBan.banCode,
+        expiresAt: activeBan.expiresAt ?? undefined,
+        message: `You cannot chat right now (${activeBan.reason}). Ban ID: ${activeBan.banCode}.`,
+      });
+      socket.emit("error", {
+        code: "BANNED",
+        message: "This device is currently banned from chatting.",
       });
       return;
     }
@@ -338,6 +396,17 @@ io.on("connection", async (socket) => {
         await leaveQueue(sessionId);
       }
 
+      const activeBan = await getActiveBan(sessionId, socket.data.ipHash);
+      if (activeBan) {
+        socket.emit("safety_notice", {
+          kind: "ban",
+          banId: activeBan.banCode,
+          expiresAt: activeBan.expiresAt ?? undefined,
+          message: `You cannot chat right now (${activeBan.reason}). Ban ID: ${activeBan.banCode}.`,
+        });
+        return;
+      }
+
       const result = await attemptMatch(sessionId);
       if (result.status === "MATCHED") {
         await emitMatchToPair(
@@ -397,14 +466,14 @@ io.on("connection", async (socket) => {
       });
     }
 
-    // Phase 3 will persist this snapshot to PostgreSQL reports table
-    console.info("[report_snapshot]", {
+    await saveReportSnapshot({
       roomId,
-      reporter: sessionId,
-      reported: partnerId,
+      reporterSessionId: sessionId,
+      reportedSessionId: partnerId,
+      reportedIpHash: null, // Optional: look up partner's ipHash in Redis if desired
       reason: parsed.data.reason,
       note: parsed.data.note,
-      messageCount: buffer.length,
+      transcript: buffer,
     });
   });
 
@@ -423,7 +492,6 @@ io.on("connection", async (socket) => {
   });
 });
 
-// Throttled live online counter broadcast every 5 seconds
 const onlineBroadcastTimer = setInterval(async () => {
   try {
     const count = await getOnlineCount();
@@ -433,7 +501,6 @@ const onlineBroadcastTimer = setInterval(async () => {
   }
 }, 5_000);
 
-// Heartbeat reaper for silent mobile drops
 const reaperTimer = setInterval(() => {
   const cutoff = Date.now() - CHAT_CONSTANTS.HEARTBEAT_TIMEOUT_MS;
   for (const [, socket] of io.sockets.sockets) {
@@ -443,11 +510,16 @@ const reaperTimer = setInterval(() => {
   }
 }, CHAT_CONSTANTS.HEARTBEAT_INTERVAL_MS);
 
-server.listen(env.PORT, () => {
-  console.log(
-    `[server:${env.SERVER_ID}] listening on http://localhost:${env.PORT}`
-  );
-});
+async function start(): Promise<void> {
+  await initDatabase();
+  server.listen(env.PORT, () => {
+    console.log(
+      `[server:${env.SERVER_ID}] listening on http://localhost:${env.PORT}`
+    );
+  });
+}
+
+void start();
 
 async function shutdown(signal: string): Promise<void> {
   console.log(`[server] received ${signal}, shutting down...`);
@@ -455,7 +527,7 @@ async function shutdown(signal: string): Promise<void> {
   clearInterval(reaperTimer);
   io.close();
   server.close();
-  await closeRedis();
+  await Promise.allSettled([closeRedis(), closeDatabase()]);
   process.exit(0);
 }
 
